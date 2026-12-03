@@ -3,7 +3,7 @@ import '../models_books/book.dart';
 
 import 'dart:io';
 
-import '../models_books/loan.dart';
+import 'prestamo_service.dart';
 
 // Servicio de libros: CRUD (crear, consultar, editar y eliminar) de la tabla
 // libros en SQLite. Las pantallas no escriben SQL: le piden al servicio.
@@ -50,21 +50,11 @@ class LibroService {
       await _borrarImagen(anterior.imagen);
     }
 
-    // Los préstamos guardan una copia del libro. Se cambia esa copia por la
-    // versión nueva para que "Mis préstamos" muestre el título actualizado.
-    loans.value = [
-      for (final prestamo in loans.value)
-        prestamo.book.id == libro.id
-            ? Loan(
-                user: prestamo.user,
-                book: libro,
-                date: prestamo.date,
-                returnedDate: prestamo.returnedDate,
-              )
-            : prestamo,
-    ];
-
     await cargarLibros();
+
+    // Los préstamos guardan solo el id del libro. Al volver a leerlos desde la
+    // base, "Mis préstamos" muestra el título actualizado.
+    await PrestamoService.instance.cargarPrestamos();
   }
 
   // DELETE: borra el libro de la base de datos y su portada del teléfono.

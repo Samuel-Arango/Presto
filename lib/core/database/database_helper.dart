@@ -13,7 +13,7 @@ class DatabaseHelper {
   // Nombre del archivo de la base de datos dentro del teléfono.
   static const _dbName = 'presto.db';
   // Versión de la base: sube cuando cambian las tablas (ver _onUpgrade).
-  static const _dbVersion = 3;
+  static const _dbVersion = 4;
 
   // Conexión a la base de datos. Es null hasta la primera vez que se usa.
   Database? _db;
@@ -40,7 +40,7 @@ class DatabaseHelper {
   }
 
   // Se ejecuta solo la primera vez, cuando el archivo de la base todavía no existe:
-  // crea la tabla de usuarios y la de libros.
+  // crea la tabla de usuarios, la de libros y la de préstamos.
   Future<void> _onCreate(Database db, int version) async {
     // Tabla de usuarios: el correo es único y la contraseña se guarda cifrada.
     await db.execute('''
@@ -52,6 +52,7 @@ class DatabaseHelper {
       )
     ''');
     await _crearTablaLibros(db);
+    await _crearTablaPrestamos(db);
   }
 
   // Si la base ya existía, la actualiza sin borrar los datos guardados.
@@ -67,6 +68,25 @@ class DatabaseHelper {
       // Versión 2: ya tenía libros, solo falta la columna de la portada.
       await db.execute('ALTER TABLE libros ADD COLUMN imagen TEXT');
     }
+    if (versionAnterior < 4) {
+      // Versión 4: ninguna versión anterior tenía préstamos, se crea la tabla.
+      await _crearTablaPrestamos(db);
+    }
+  }
+
+  // Tabla donde se guardan los préstamos. El libro no se copia: solo se guarda
+  // su id (libro_id) y el título se consulta en la tabla libros.
+  // fecha_devolucion queda vacía mientras el libro no se haya devuelto.
+  Future<void> _crearTablaPrestamos(Database db) async {
+    await db.execute('''
+      CREATE TABLE prestamos (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        usuario TEXT NOT NULL,
+        libro_id INTEGER NOT NULL,
+        fecha TEXT NOT NULL,
+        fecha_devolucion TEXT
+      )
+    ''');
   }
 
   // Tabla donde se guardan los libros del catálogo.

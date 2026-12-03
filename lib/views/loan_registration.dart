@@ -4,6 +4,7 @@ import '../layouts/barra_superior.dart';
 import '../models_books/book.dart';
 import '../models_books/loan.dart';
 import '../services/notificacion_service.dart';
+import '../services/prestamo_service.dart';
 
 // Pantalla para registrar el préstamo de un libro a un usuario (RF09).
 class LoanRegistration extends StatefulWidget {
@@ -62,16 +63,28 @@ class _LoanRegistrationState extends State<LoanRegistration> {
     }
   }
 
-  // Valida el formulario, guarda el préstamo, avisa y limpia los campos.
-  void _registerLoan() {
+  // Valida el formulario, guarda el préstamo en SQLite, avisa y limpia los campos.
+  Future<void> _registerLoan() async {
     if (_formKey.currentState!.validate()) {
       final loan = Loan(
         user: _userController.text.trim(),
         book: _book!,
         date: _date!,
       );
+      final mensajero = ScaffoldMessenger.of(context);
 
-      ScaffoldMessenger.of(context).showSnackBar(
+      // Si no se puede guardar, se avisa y el formulario queda como estaba.
+      try {
+        await PrestamoService.instance.registrarPrestamo(loan);
+      } catch (_) {
+        mensajero.showSnackBar(
+          const SnackBar(content: Text('No se pudo guardar el préstamo.')),
+        );
+        return;
+      }
+      if (!mounted) return;
+
+      mensajero.showSnackBar(
         SnackBar(
           content: Text(
             'Préstamo de "${loan.book.title}" registrado a ${loan.user}. '
@@ -82,7 +95,6 @@ class _LoanRegistrationState extends State<LoanRegistration> {
 
       _formKey.currentState!.reset();
       setState(() {
-        addLoan(loan);
         _book = null;
         _formVersion++;
         _setDate(DateTime.now());
@@ -91,6 +103,20 @@ class _LoanRegistrationState extends State<LoanRegistration> {
       // Servicio del dispositivo: notificación de aviso y recordatorio de devolución.
       _notificar(loan);
     }
+  }
+
+  // Marca el préstamo como devuelto en la base y redibuja la lista.
+  Future<void> _devolver(Loan prestamo) async {
+    final mensajero = ScaffoldMessenger.of(context);
+    try {
+      await PrestamoService.instance.devolverPrestamo(prestamo);
+    } catch (_) {
+      mensajero.showSnackBar(
+        const SnackBar(content: Text('No se pudo registrar la devolución.')),
+      );
+      return;
+    }
+    if (mounted) setState(() {});
   }
 
   // Lanza las notificaciones del préstamo. Si el usuario no da el permiso o algo
@@ -260,11 +286,7 @@ class _LoanRegistrationState extends State<LoanRegistration> {
                                     style: TextStyle(color: Colors.red),
                                   )
                                 : TextButton(
-                                    onPressed: () {
-                                      setState(() {
-                                        returnLoan(loan);
-                                      });
-                                    },
+                                    onPressed: () => _devolver(loan),
                                     child: const Text('Devolver'),
                                   )),
                     ),

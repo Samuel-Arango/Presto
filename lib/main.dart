@@ -3,6 +3,7 @@ import 'package:flutter_native_splash/flutter_native_splash.dart';
 
 import 'services/libro_service.dart';
 import 'services/notificacion_service.dart';
+import 'services/prestamo_service.dart';
 import 'views/login_screen.dart';
 
 void main() async {
@@ -11,6 +12,8 @@ void main() async {
   await NotificacionService.instance.iniciar();
   try {
     await LibroService.instance.cargarLibros();
+    // Los préstamos se cargan después de los libros, porque cada uno se une a su libro.
+    await PrestamoService.instance.cargarPrestamos();
   } catch (_) {}
   runApp(
     MaterialApp(debugShowCheckedModeBanner: false, home: const LoginScreen()),
