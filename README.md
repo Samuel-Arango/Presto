@@ -35,10 +35,7 @@ Este proyecto está en desarrollo activo. Actualmente incluye:
 - [x] Menú ⋮ en cada libro del catálogo para editar o eliminar (con confirmación)
 - [x] Portada de los libros con cámara o galería (`SelectorImagen`, `PortadaLibro`)
 - [x] Notificaciones locales: aviso al registrar un préstamo y recordatorio de devolución (`NotificacionService`)
-- [ ] Autenticación real (backend / base de datos)
-- [ ] Persistencia de préstamos (usuarios y libros ya se guardan en SQLite)
-- [ ] Gestión de préstamos y devoluciones
-- [ ] Panel de administración para bibliotecarios
+
 
 ---
 
@@ -205,8 +202,6 @@ Catálogo de libros con búsqueda en tiempo real y sugerencias por título o aut
 - [x] Base de datos local (SQLite) para usuarios y autenticación
 - [x] Lógica de autenticación real (validar credenciales contra la base de datos)
 - [x] Persistencia de libros en SQLite con CRUD completo (crear, consultar, editar y eliminar)
-- [ ] Persistencia de préstamos (hoy en memoria)
-- [ ] Lógica de gestión de préstamos y devoluciones
 - [x] Servicio del dispositivo: cámara y galería
 - [x] Servicio del dispositivo: notificaciones de préstamo y recordatorio de devolución
 
