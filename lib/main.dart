@@ -6,6 +6,8 @@ import 'services/notificacion_service.dart';
 import 'services/prestamo_service.dart';
 import 'views/login_screen.dart';
 
+// FUNCIÓN: punto de entrada, lo primero que se ejecuta al abrir la app.
+// Prepara las notificaciones, carga libros y préstamos desde SQLite y abre el login.
 void main() async {
   WidgetsBinding widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
   FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);

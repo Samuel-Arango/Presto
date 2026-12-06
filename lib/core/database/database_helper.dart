@@ -5,32 +5,38 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../models_books/book.dart';
 
-// Singleton que gestiona la base de datos SQLite local de la app.
+// CLASE: se encarga de crear y abrir la base de datos SQLite del teléfono.
+// Es un "singleton": solo existe un objeto de esta clase en toda la app.
 class DatabaseHelper {
+  // Constructor privado: nadie fuera de esta clase puede crear otro objeto.
   DatabaseHelper._internal();
+  // VARIABLE (estática): el único objeto de la clase. Se usa como DatabaseHelper.instance.
   static final DatabaseHelper instance = DatabaseHelper._internal();
 
-  // Nombre del archivo de la base de datos dentro del teléfono.
+  // VARIABLE (constante): nombre del archivo de la base de datos en el teléfono.
   static const _dbName = 'presto.db';
-  // Versión de la base: sube cuando cambian las tablas (ver _onUpgrade).
+  // VARIABLE (constante): número de versión de la base. Se sube cuando cambian
+  // las tablas, para que Android ejecute _onUpgrade en los teléfonos que ya la tienen.
   static const _dbVersion = 4;
 
-  // Conexión a la base de datos. Es null hasta la primera vez que se usa.
+  // VARIABLE: la conexión a la base. Vale null hasta la primera vez que se usa.
   Database? _db;
 
-  // Entrega la conexión. Si todavía no está abierta, la abre; así se abre una sola vez.
+  // GETTER (se usa como una variable, pero ejecuta código): entrega la conexión.
+  // Si todavía no está abierta, la abre; así solo se abre una vez.
   Future<Database> get database async {
     if (_db != null) return _db!;
     _db = await _initDb();
     return _db!;
   }
 
-  // Abre la base: busca la carpeta de bases de datos del teléfono, arma la ruta
-  // de presto.db y llama a openDatabase (de sqflite).
+  // FUNCIÓN: abre la base. Busca la carpeta de bases de datos del teléfono, arma
+  // la ruta del archivo presto.db y llama a openDatabase (del paquete sqflite).
   Future<Database> _initDb() async {
     final dbPath = await getDatabasesPath();
     final path = join(dbPath, _dbName);
-    // onCreate se ejecuta la primera vez; onUpgrade, cuando sube la versión.
+    // onCreate: función que se ejecuta la primera vez (la base no existe).
+    // onUpgrade: función que se ejecuta cuando la versión de la base sube.
     return openDatabase(
       path,
       version: _dbVersion,
@@ -39,8 +45,8 @@ class DatabaseHelper {
     );
   }
 
-  // Se ejecuta solo la primera vez, cuando el archivo de la base todavía no existe:
-  // crea la tabla de usuarios, la de libros y la de préstamos.
+  // FUNCIÓN: se ejecuta solo la primera vez, cuando el archivo de la base todavía
+  // no existe. Crea las tres tablas: usuarios, libros y préstamos.
   Future<void> _onCreate(Database db, int version) async {
     // Tabla de usuarios: el correo es único y la contraseña se guarda cifrada.
     await db.execute('''
@@ -55,7 +61,9 @@ class DatabaseHelper {
     await _crearTablaPrestamos(db);
   }
 
-  // Si la base ya existía, la actualiza sin borrar los datos guardados.
+  // FUNCIÓN: se ejecuta cuando el teléfono ya tenía la base con una versión
+  // vieja. Agrega lo que falta sin borrar los datos que ya estaban guardados.
+  // "versionAnterior" es la versión que tenía el teléfono.
   Future<void> _onUpgrade(
     Database db,
     int versionAnterior,
@@ -69,14 +77,15 @@ class DatabaseHelper {
       await db.execute('ALTER TABLE libros ADD COLUMN imagen TEXT');
     }
     if (versionAnterior < 4) {
-      // Versión 4: ninguna versión anterior tenía préstamos, se crea la tabla.
+      // Si venía de una versión menor que 4, no tenía préstamos: se crea la tabla.
       await _crearTablaPrestamos(db);
     }
   }
 
-  // Tabla donde se guardan los préstamos. El libro no se copia: solo se guarda
-  // su id (libro_id) y el título se consulta en la tabla libros.
-  // fecha_devolucion queda vacía mientras el libro no se haya devuelto.
+  // FUNCIÓN: crea la tabla "prestamos" (cada fila es un préstamo).
+  // Columnas: id, usuario, libro_id, fecha y fecha_devolucion.
+  // El libro no se copia: solo se guarda su id (libro_id) y el título se busca
+  // en la tabla libros. fecha_devolucion queda vacía hasta que se devuelva el libro.
   Future<void> _crearTablaPrestamos(Database db) async {
     await db.execute('''
       CREATE TABLE prestamos (
@@ -89,7 +98,7 @@ class DatabaseHelper {
     ''');
   }
 
-  // Tabla donde se guardan los libros del catálogo.
+  // FUNCIÓN: crea la tabla "libros" (cada fila es un libro del catálogo).
   Future<void> _crearTablaLibros(Database db) async {
     await db.execute('''
       CREATE TABLE libros (
@@ -109,7 +118,7 @@ class DatabaseHelper {
     }
   }
 
-  // Cierra la conexión con la base de datos.
+  // FUNCIÓN: cierra la conexión con la base de datos.
   Future<void> close() async {
     final db = _db;
     if (db != null) {

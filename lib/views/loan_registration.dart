@@ -6,7 +6,9 @@ import '../models_books/loan.dart';
 import '../services/notificacion_service.dart';
 import '../services/prestamo_service.dart';
 
-// Pantalla para registrar el préstamo de un libro a un usuario (RF09).
+// CLASE (pantalla): formulario para registrar el préstamo de un libro a un
+// usuario (RF09) y lista de los préstamos con el botón Devolver.
+// Es StatefulWidget porque la pantalla cambia (campos, fechas, lista).
 class LoanRegistration extends StatefulWidget {
   const LoanRegistration({super.key});
 
@@ -14,17 +16,20 @@ class LoanRegistration extends StatefulWidget {
   State<LoanRegistration> createState() => _LoanRegistrationState();
 }
 
+// CLASE: guarda el estado de la pantalla (lo que el usuario escribe y elige).
 class _LoanRegistrationState extends State<LoanRegistration> {
-  // Permite validar todos los campos del formulario a la vez.
+  // VARIABLE: llave del formulario; sirve para validar todos los campos a la vez.
   final _formKey = GlobalKey<FormState>();
 
+  // VARIABLES: controladores, leen y escriben el texto de cada campo.
   final TextEditingController _userController = TextEditingController();
   final TextEditingController _dateController = TextEditingController();
   final TextEditingController _dueDateController = TextEditingController();
 
+  // VARIABLES: el libro elegido y la fecha del préstamo (null = todavía no hay).
   Book? _book;
   DateTime? _date;
-  // Cambia al registrar un préstamo para reiniciar el desplegable de libros.
+  // VARIABLE: cambia al registrar un préstamo para reiniciar el desplegable de libros.
   int _formVersion = 0;
 
   @override
@@ -42,14 +47,14 @@ class _LoanRegistrationState extends State<LoanRegistration> {
     super.dispose();
   }
 
-  // Guarda la fecha del préstamo y calcula la fecha de devolución.
+  // FUNCIÓN: guarda la fecha del préstamo y calcula la fecha de devolución.
   void _setDate(DateTime date) {
     _date = date;
     _dateController.text = formatDate(date);
     _dueDateController.text = formatDate(dueDateFrom(date));
   }
 
-  // Abre el calendario para elegir la fecha del préstamo.
+  // FUNCIÓN: abre el calendario para elegir la fecha del préstamo.
   Future<void> _selectDate(BuildContext context) async {
     final DateTime? picked = await showDatePicker(
       context: context,
@@ -63,7 +68,8 @@ class _LoanRegistrationState extends State<LoanRegistration> {
     }
   }
 
-  // Valida el formulario, guarda el préstamo en SQLite, avisa y limpia los campos.
+  // FUNCIÓN: se ejecuta al tocar "Registrar préstamo". Valida el formulario,
+  // guarda el préstamo en SQLite (con PrestamoService), avisa y limpia los campos.
   Future<void> _registerLoan() async {
     if (_formKey.currentState!.validate()) {
       final loan = Loan(
@@ -105,7 +111,8 @@ class _LoanRegistrationState extends State<LoanRegistration> {
     }
   }
 
-  // Marca el préstamo como devuelto en la base y redibuja la lista.
+  // FUNCIÓN: se ejecuta al tocar "Devolver". Marca el préstamo como devuelto en
+  // la base (con PrestamoService) y redibuja la lista.
   Future<void> _devolver(Loan prestamo) async {
     final mensajero = ScaffoldMessenger.of(context);
     try {
@@ -119,8 +126,9 @@ class _LoanRegistrationState extends State<LoanRegistration> {
     if (mounted) setState(() {});
   }
 
-  // Lanza las notificaciones del préstamo. Si el usuario no da el permiso o algo
-  // falla, la app avisa con un mensaje y el préstamo queda registrado igual.
+  // FUNCIÓN: lanza las notificaciones del préstamo (servicio del dispositivo).
+  // Si el usuario no da el permiso o algo falla, la app avisa con un mensaje y
+  // el préstamo queda registrado igual.
   Future<void> _notificar(Loan prestamo) async {
     final mensajero = ScaffoldMessenger.of(context);
     try {

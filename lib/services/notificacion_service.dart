@@ -4,16 +4,23 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../models_books/loan.dart';
 
-// Servicio de notificaciones locales: avisa del préstamo y recuerda la devolución.
+// CLASE: servicio de notificaciones locales (servicio del dispositivo). Avisa
+// del préstamo y recuerda la devolución. Es un "singleton": solo existe un
+// objeto, NotificacionService.instance.
 class NotificacionService {
+  // Constructor privado: nadie fuera de esta clase puede crear otro objeto.
   NotificacionService._internal();
+  // VARIABLE (estática): el único objeto de la clase.
   static final NotificacionService instance = NotificacionService._internal();
 
+  // VARIABLE: el plugin flutter_local_notifications, el que muestra los avisos.
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
+  // VARIABLE: true cuando el servicio ya se inició (ver iniciar).
   bool _listo = false;
 
-  // Canal de Android: agrupa las notificaciones de préstamos.
+  // VARIABLE (constante): configuración de las notificaciones. El "canal" de
+  // Android agrupa los avisos de préstamos.
   static const _detalles = NotificationDetails(
     android: AndroidNotificationDetails(
       'prestamos',
@@ -24,7 +31,7 @@ class NotificacionService {
     ),
   );
 
-  // Se llama una vez al abrir la app (main.dart).
+  // FUNCIÓN: prepara el servicio. Se llama una vez al abrir la app (main.dart).
   Future<void> iniciar() async {
     // Las notificaciones programadas necesitan una zona horaria: se usa la de Bogotá.
     tz_datos.initializeTimeZones();
@@ -37,8 +44,8 @@ class NotificacionService {
     _listo = true;
   }
 
-  // Pide el permiso de notificaciones (Android 13 o superior).
-  // Devuelve true si el usuario lo concedió.
+  // FUNCIÓN: pide el permiso de notificaciones (solo Android 13 o superior lo
+  // exige). Devuelve true si el usuario lo concedió.
   Future<bool> pedirPermiso() async {
     final android = _plugin
         .resolvePlatformSpecificImplementation<
@@ -48,8 +55,8 @@ class NotificacionService {
     return concedido ?? false;
   }
 
-  // Lo usa la pantalla de préstamos: pide el permiso, avisa al instante y
-  // programa el recordatorio. Devuelve false si falta el permiso.
+  // FUNCIÓN (la única que llama la pantalla de préstamos): pide el permiso,
+  // avisa al instante y programa el recordatorio. Devuelve false si falta el permiso.
   Future<bool> notificarPrestamo(Loan prestamo) async {
     if (!_listo) return false;
     if (!await pedirPermiso()) return false;
@@ -61,7 +68,8 @@ class NotificacionService {
     return true;
   }
 
-  // Notificación inmediata: confirma el préstamo y la fecha de devolución.
+  // FUNCIÓN: muestra de inmediato la notificación que confirma el préstamo y
+  // la fecha de devolución.
   Future<void> _mostrarPrestamoRegistrado(int id, Loan prestamo) {
     return _plugin.show(
       id,
@@ -72,7 +80,8 @@ class NotificacionService {
     );
   }
 
-  // Recordatorio: un día antes de la devolución, a las 9:00 a. m.
+  // FUNCIÓN: programa el recordatorio para un día antes de la devolución,
+  // a las 9:00 a. m.
   Future<void> _programarRecordatorio(int id, Loan prestamo) async {
     final diaAntes = prestamo.dueDate.subtract(const Duration(days: 1));
     final hora = tz.TZDateTime(
@@ -101,7 +110,8 @@ class NotificacionService {
       return;
     }
 
-    // Programación aproximada: no necesita el permiso de alarmas exactas.
+    // Programa el aviso para esa hora. "Aproximada" quiere decir que Android puede
+    // retrasarlo unos minutos, pero no hace falta el permiso de alarmas exactas.
     await _plugin.zonedSchedule(
       id,
       'Recordatorio de devolución',
